@@ -16,6 +16,9 @@ export default function ComplexityLab() {
   }, [])
 
   const maxValue = curve.at(-1)!.divide
+  const selectedIndex = curve.findIndex((item) => item.n === size)
+  const selectedPointX = 48 + selectedIndex * 108
+  const selectedPointY = 236 - (curve[selectedIndex].divide / maxValue) * 196
 
   const runBenchmark = () => {
     const candidates = ['A', 'B', 'C', 'D']
@@ -72,10 +75,15 @@ export default function ComplexityLab() {
                   <text x={48 + index * 108} y="258" textAnchor="middle" className="axis-label">{item.n}</text>
                 </g>
               ))}
+              <line x1={selectedPointX} y1="40" x2={selectedPointX} y2="236" className="selected-guide" />
+              <circle cx={selectedPointX} cy={selectedPointY} r="7" className="selected-point" />
             </svg>
             <div className="chart-legend">
               <span><i className="divide" /> O(n log n) divide and conquer</span>
               <span><i className="linear" /> O(n) linear growth</span>
+            </div>
+            <div className="complexity-selection" role="status">
+              At n = <strong>{size}</strong>, n log₂ n growth is approximately <strong>{Math.round(size * Math.log2(size)).toLocaleString()}</strong> normalized work units.
             </div>
           </div>
         </div>

@@ -39,26 +39,33 @@ export default function CodeExplorer() {
     return saved ? JSON.parse(saved) as ExecutionTrace : findMajorityTrace(['A', 'B', 'A', 'A', 'C', 'A', 'A'])
   })
   const [step, setStep] = useState(0)
+  const [stale, setStale] = useState(false)
 
   useEffect(() => {
-    const onTrace = (event: Event) => setTrace((event as CustomEvent<ExecutionTrace>).detail)
+    const onTrace = (event: Event) => {
+      setTrace((event as CustomEvent<ExecutionTrace>).detail)
+      setStale(false)
+    }
     const onStep = (event: Event) => setStep((event as CustomEvent<number>).detail)
+    const onDirty = () => setStale(true)
     window.addEventListener('majorityvote:trace', onTrace)
     window.addEventListener('majorityvote:step', onStep)
+    window.addEventListener('majorityvote:dirty', onDirty)
     return () => {
       window.removeEventListener('majorityvote:trace', onTrace)
       window.removeEventListener('majorityvote:step', onStep)
+      window.removeEventListener('majorityvote:dirty', onDirty)
     }
   }, [])
 
   const event = trace.events[Math.min(step, trace.events.length - 1)]
-  const activeLine = event?.codeLine ?? 0
+  const activeLine = stale ? -1 : event?.codeLine ?? 0
 
   return (
     <div className="code-explorer">
       <div className="code-explorer-heading">
-        <div><span>Live code explorer</span><small>Python reference · synchronized with playback</small></div>
-        <span className="active-line-badge">Line {activeLine + 1}</span>
+        <div><span>Live code explorer</span><small>{stale ? 'Run analysis to refresh code synchronization' : 'Python reference · synchronized with playback'}</small></div>
+        <span className="active-line-badge">{stale ? 'Out of date' : `Line ${activeLine + 1}`}</span>
       </div>
       <pre aria-label="Python source with active execution line">
         {pythonLines.map((line, index) => (

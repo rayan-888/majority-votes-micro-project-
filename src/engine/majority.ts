@@ -38,6 +38,30 @@ export function getStatistics(votes: readonly Candidate[]): CandidateStat[] {
     .sort((a, b) => b.count - a.count)
 }
 
+export interface NodeLifecycle {
+  enteredAt?: number
+  returnedAt?: number
+}
+
+export function getNodeLifecycles(events: readonly TraceEvent[]): Map<string, NodeLifecycle> {
+  const lifecycle = new Map<string, NodeLifecycle>()
+  events.forEach((event, index) => {
+    const node = lifecycle.get(event.nodeId) ?? {}
+    if (event.kind === 'enter') node.enteredAt = index
+    if (event.kind === 'candidate_returned' || event.kind === 'no_majority_returned') {
+      node.returnedAt = index
+    }
+    lifecycle.set(event.nodeId, node)
+  })
+  return lifecycle
+}
+
+export function getNodeStatusAtStep(lifecycle: NodeLifecycle | undefined, step: number): 'pending' | 'active' | 'completed' {
+  if (lifecycle?.enteredAt === undefined || step < lifecycle.enteredAt) return 'pending'
+  if (lifecycle.returnedAt !== undefined && step >= lifecycle.returnedAt) return 'completed'
+  return 'active'
+}
+
 export function findMajorityTrace(votes: Candidate[]): ExecutionTrace {
   if (votes.length === 0) {
     const event: TraceEvent = {
@@ -199,7 +223,7 @@ export function findMajorityTrace(votes: Candidate[]): ExecutionTrace {
     const threshold = Math.floor(segmentSize / 2)
     const leftCount = leftCandidate === null ? 0 : countVotes(votes, low, high, leftCandidate)
     const rightCount = rightCandidate === null ? 0 : countVotes(votes, low, high, rightCandidate)
-    countOperations += 2
+    countOperations += Number(leftCandidate !== null) + Number(rightCandidate !== null)
     node.leftCount = leftCount
     node.rightCount = rightCount
     node.threshold = threshold
@@ -303,8 +327,8 @@ export function findMajorityTrace(votes: Candidate[]): ExecutionTrace {
     nodeId: 'node-0',
     low: 0,
     high: votes.length - 1,
-    title: result ? `Majority candidate: ${result}` : 'No majority candidate',
-    detail: result
+    title: result !== null ? `Majority candidate: ${result}` : 'No majority candidate',
+    detail: result !== null
       ? `${result} received a strict majority of the complete vote array.`
       : 'No candidate received strictly more than half of the complete vote array.',
     result,

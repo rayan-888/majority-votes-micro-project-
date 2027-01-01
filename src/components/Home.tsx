@@ -1,4 +1,5 @@
 import { ArrowRight, Braces, ChartNoAxesColumn, Network, Play, RotateCcw } from 'lucide-react'
+import { findMajorityTrace, getStatistics } from '../engine/majority'
 
 interface HomeProps {
   navigate: (id: string) => void
@@ -6,6 +7,16 @@ interface HomeProps {
 
 export default function Home({ navigate }: HomeProps) {
   const preview = ['A', 'B', 'A', 'A', 'C', 'A', 'A']
+  const previewTrace = findMajorityTrace(preview)
+  const winnerVotes = previewTrace.result
+    ? getStatistics(preview).find((stat) => stat.candidate === previewTrace.result)?.count ?? 0
+    : 0
+  const winnerPercent = preview.length === 0 ? 0 : (winnerVotes / preview.length) * 100
+  const rootNode = previewTrace.tree[0]
+  const previewChildren = [
+    previewTrace.tree.find((node) => node.id === rootNode?.leftId),
+    previewTrace.tree.find((node) => node.id === rootNode?.rightId),
+  ].filter((node) => node !== undefined)
 
   return (
     <div className="home-hero">
@@ -43,7 +54,7 @@ export default function Home({ navigate }: HomeProps) {
               <span>Election sample</span>
               <strong>Majority candidate</strong>
             </div>
-            <span className="verified-badge">A · 4 votes</span>
+            <span className="verified-badge">{previewTrace.result ?? 'No majority'} · {winnerVotes} votes</span>
           </div>
           <div className="preview-array">
             {preview.map((vote, index) => (
@@ -54,18 +65,21 @@ export default function Home({ navigate }: HomeProps) {
             ))}
           </div>
           <div className="preview-tree" aria-label="Simplified recursion preview">
-            <div className="preview-node root"><span>node-0</span><strong>A</strong></div>
+            <div className="preview-node root"><span>node-0</span><strong>{previewTrace.result ?? 'none'}</strong></div>
             <div className="preview-connector">
               <i /><i />
             </div>
             <div className="preview-children">
-              <div className="preview-node"><span>node-1</span><strong>A / B</strong></div>
-              <div className="preview-node"><span>node-2</span><strong>A / C</strong></div>
+              {previewChildren.map((node) => (
+                <div className="preview-node" key={node.id}>
+                  <span>{node.id}</span><strong>{node.result ?? 'none'} · {node.values.join(' ')}</strong>
+                </div>
+              ))}
             </div>
           </div>
           <div className="preview-status">
             <span><i /> Algorithm complete</span>
-            <strong>4 / 7 votes <ArrowRight size={14} /> 57.1%</strong>
+            <strong>{winnerVotes} / {preview.length} votes <ArrowRight size={14} /> {winnerPercent.toFixed(1)}%</strong>
           </div>
         </div>
       </div>

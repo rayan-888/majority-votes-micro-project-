@@ -2,6 +2,19 @@ import { useMemo, useState } from 'react'
 import { Check, CircleAlert, Play, Plus, RotateCcw } from 'lucide-react'
 import { bruteForceMajority, findMajorityTrace } from '../engine/majority'
 
+function makeSeededLargeCase() {
+  let seed = 246813579
+  const randomIndex = (length: number) => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return Math.floor((seed / 2 ** 32) * length)
+  }
+  const candidates = ['A', 'B', 'C', 'D', 'E', 'F']
+  return {
+    name: 'Large seeded random (256)',
+    values: Array.from({ length: 256 }, () => candidates[randomIndex(candidates.length)]),
+  }
+}
+
 const testCases = [
   { name: 'Majority exists', values: ['A', 'B', 'A', 'A', 'C', 'A', 'A'] },
   { name: 'No majority', values: ['A', 'B', 'C', 'A', 'B', 'C'] },
@@ -13,6 +26,7 @@ const testCases = [
   { name: 'Left half majority', values: ['A', 'A', 'B', 'C', 'D'] },
   { name: 'Right half majority', values: ['B', 'C', 'D', 'A', 'A'] },
   { name: 'Single vote', values: ['A'] },
+  makeSeededLargeCase(),
 ]
 
 interface TestResult {

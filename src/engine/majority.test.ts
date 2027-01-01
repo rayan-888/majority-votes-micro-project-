@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bruteForceMajority, countVotes, findMajorityTrace, getStatistics } from './majority'
+import { bruteForceMajority, countVotes, findMajorityTrace, getNodeLifecycles, getNodeStatusAtStep, getStatistics } from './majority'
 
 describe('divide-and-conquer majority engine', () => {
   it('finds the known majority sample', () => {
@@ -17,8 +17,18 @@ describe('divide-and-conquer majority engine', () => {
     expect(findMajorityTrace(['A', 'B', 'A', 'B']).result).toBeNull()
   })
 
+  it('keeps an empty-string candidate distinct from no majority', () => {
+    const trace = findMajorityTrace(['', ''])
+    expect(trace.result).toBe('')
+    expect(trace.events.at(-1)?.title).toBe('Majority candidate: ')
+  })
+
   it('does not treat exactly half as a majority', () => {
     expect(bruteForceMajority(['A', 'B', 'A', 'B'])).toBeNull()
+  })
+
+  it('does not perform candidate recounts when each recursive pair agrees', () => {
+    expect(findMajorityTrace(['A', 'A', 'A', 'A', 'A', 'A', 'A']).countOperations).toBe(0)
   })
 
   it('counts within inclusive ranges', () => {
@@ -32,6 +42,17 @@ describe('divide-and-conquer majority engine', () => {
     expect(trace.events.some((event) => event.kind === 'divide')).toBe(true)
     expect(trace.events.some((event) => event.kind === 'base')).toBe(true)
     expect(trace.events.at(-1)?.kind).toBe('final')
+  })
+
+  it('reconstructs pending, active, and completed recursion nodes from the timeline', () => {
+    const trace = findMajorityTrace(['A', 'B'])
+    const lifecycle = getNodeLifecycles(trace.events)
+    const leaf = trace.tree.find((node) => node.id === 'node-1')!
+    const enteredAt = lifecycle.get(leaf.id)!.enteredAt!
+    const returnedAt = lifecycle.get(leaf.id)!.returnedAt!
+    expect(getNodeStatusAtStep(lifecycle.get(leaf.id), enteredAt - 1)).toBe('pending')
+    expect(getNodeStatusAtStep(lifecycle.get(leaf.id), enteredAt)).toBe('active')
+    expect(getNodeStatusAtStep(lifecycle.get(leaf.id), returnedAt)).toBe('completed')
   })
 
   it('matches brute force for deterministic randomized arrays', () => {

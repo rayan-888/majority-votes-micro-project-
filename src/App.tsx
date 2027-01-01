@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FlaskConical,
   Github,
+  Info,
   LayoutDashboard,
   Moon,
   Network,
@@ -26,6 +27,7 @@ const navItems = [
   { id: 'tree', label: 'Recursion Tree', icon: Network },
   { id: 'complexity', label: 'Complexity Lab', icon: Atom },
   { id: 'tests', label: 'Test Center', icon: TestTube2 },
+  { id: 'about', label: 'About', icon: Info },
 ]
 
 export default function App() {
@@ -124,7 +126,7 @@ export default function App() {
               It uses fictional candidate labels and does not collect voter identities or provide a secure election system.
             </p>
             <div className="about-actions">
-              <a href="https://github.com/" target="_blank" rel="noreferrer">
+              <a href="https://github.com/rayan-888/majority-votes-micro-project-" target="_blank" rel="noreferrer">
                 <Github size={17} /> View source <ChevronRight size={16} />
               </a>
               <button onClick={() => navigate('simulator')}>Open simulator <ChevronRight size={16} /></button>
