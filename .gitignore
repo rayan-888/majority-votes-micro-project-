@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vite/
+coverage/
+__pycache__/
+*.py[cod]
+playwright-report/
+test-results/
+*.local
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
