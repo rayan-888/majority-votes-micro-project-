@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -53,6 +53,8 @@ export default function Simulator() {
   const majorityCount = analysisMatchesVotes && trace.result !== null
     ? stats.find((stat) => stat.candidate === trace.result)?.count ?? 0
     : 0
+  const majorityPercent = votes.length > 0 ? (majorityCount / votes.length) * 100 : 0
+  const majorityColor = trace.result === null ? undefined : stats.find((stat) => stat.candidate === trace.result)?.color
 
   const pushUndo = (next: string[]) => {
     if (next.length > MAX_VOTES) {
@@ -368,14 +370,34 @@ export default function Simulator() {
         </aside>
 
         <div className="lab-content">
+          <div
+            className={`result-banner ${!analysisMatchesVotes ? 'pending' : trace.result !== null ? 'winner' : 'no-winner'}`}
+            style={{ '--winner-color': majorityColor ?? 'var(--muted-2)' } as CSSProperties}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="result-mark">{analysisMatchesVotes ? (trace.result !== null ? '✓' : '—') : '…'}</div>
+            <div className="result-copy">
+              <span>{!analysisMatchesVotes ? 'ANALYSIS NEEDED' : trace.result !== null ? 'STRICT MAJORITY FOUND' : 'NO STRICT MAJORITY'}</span>
+              <strong>{!analysisMatchesVotes ? 'Your votes are ready.' : trace.result !== null ? trace.result : 'The field is split.'}</strong>
+              <small>{!analysisMatchesVotes
+                ? 'Run the algorithm to reveal who crossed the halfway line.'
+                : trace.result !== null
+                  ? `${majorityCount} of ${votes.length} votes · ${majorityPercent.toFixed(1)}% of the ballot`
+                  : `No candidate exceeded ${Math.floor(votes.length / 2)} of ${votes.length} votes.`}</small>
+            </div>
+            <div className="result-progress">
+              <div><span>Majority line</span><strong>{votes.length ? `>${Math.floor(votes.length / 2)}` : '—'}</strong></div>
+              <div className="result-track"><i style={{ width: `${analysisMatchesVotes ? majorityPercent : 0}%` }} /></div>
+              <small>{analysisMatchesVotes && trace.result !== null ? `${(majorityPercent - 50).toFixed(1)} pts above halfway` : 'Over half of all votes required'}</small>
+            </div>
+          </div>
+
           <div className="metrics-row">
             <div className="metric-card"><span>Total votes</span><strong>{votes.length}</strong></div>
-            <div className="metric-card"><span>Unique candidates</span><strong>{stats.length}</strong></div>
-            <div className="metric-card"><span>Majority threshold</span><strong>{votes.length === 0 ? '—' : `> ${(votes.length / 2).toFixed(votes.length % 2 ? 1 : 0)}`}</strong></div>
-            <div className={`metric-card result ${analysisMatchesVotes && trace.result !== null ? 'has-result' : ''}`}>
-              <span>Status</span>
-              <strong>{analysisMatchesVotes ? (trace.result ?? 'No majority') : 'Run analysis'}</strong>
-            </div>
+            <div className="metric-card"><span>Candidates</span><strong>{stats.length}</strong></div>
+            <div className="metric-card"><span>Required to win</span><strong>{votes.length ? Math.floor(votes.length / 2) + 1 : '—'}</strong></div>
+            <div className="metric-card"><span>Execution steps</span><strong>{analysisMatchesVotes ? trace.events.length : '—'}</strong></div>
           </div>
 
           <div className="distribution-card">
